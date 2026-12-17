@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#0E1116">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>DAILY MOVE · 운동 체크리스트</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --bg:#0E1116; --card:#171B22; --card2:#1E232C; --line:#272E39;
+    --text:#F3F5F8; --muted:#8B95A7; --dim:#4A5262;
+    --run:#FF6B35; --push:#C6F432; --swim:#2EC5FF; --hang:#B57BFF;
+    --radius:20px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text)}
+  body{
+    font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    min-height:100vh;
+    padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px);
+    background:
+      radial-gradient(600px 300px at 110% -10%, rgba(255,107,53,.18), transparent 60%),
+      radial-gradient(500px 280px at -20% 10%, rgba(46,197,255,.12), transparent 60%),
+      var(--bg);
+    background-attachment:fixed;
+  }
+  .wrap{max-width:480px;margin:0 auto;padding:0 16px}
+  button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  input{font-family:inherit}
+
+  /* Header */
+  header{padding:18px 4px 6px;display:flex;align-items:center;justify-content:space-between}
+  .brand{font-weight:900;letter-spacing:.06em;font-size:15px}
+  .brand span{background:linear-gradient(90deg,var(--run),var(--push));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .streak{font-size:13px;font-weight:700;padding:7px 12px;border-radius:999px;background:rgba(255,107,53,.14);color:#FFB08F}
+  .monthbar{display:flex;align-items:center;justify-content:space-between;margin:10px 0 12px}
+  .monthbar h1{font-size:28px;font-weight:900;margin:0;letter-spacing:-.02em}
+  .monthbar h1 small{display:block;font-size:13px;color:var(--muted);font-weight:600;letter-spacing:0;margin-bottom:2px}
+  .navbtns{display:flex;gap:8px}
+  .icon-btn{width:44px;height:44px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:20px;display:grid;place-items:center}
+  .icon-btn:active{transform:scale(.94)}
+  .icon-btn:disabled{opacity:.3}
+
+  /* Day strip */
+  .strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x proximity;scrollbar-width:none}
+  .strip::-webkit-scrollbar{display:none}
+  .day{flex:0 0 52px;height:72px;border-radius:16px;background:var(--card);border:1px solid var(--line);
+       display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;scroll-snap-align:center;transition:transform .15s}
+  .day:active{transform:scale(.94)}
+  .day .wd{font-size:11px;color:var(--muted);font-weight:600}
+  .day .dn{font-size:18px;font-weight:800}
+  .day.sun .wd{color:#FF7A7A} .day.sat .wd{color:#7AB8FF}
+  .day .dots{display:flex;gap:3px;height:5px}
+  .day .dots i{width:5px;height:5px;border-radius:50%;background:var(--dim)}
+  .day.today{border-color:rgba(198,244,50,.5)}
+  .day.sel{background:linear-gradient(160deg,var(--run),#FF3D6E);border-color:transparent}
+  .day.sel .wd,.day.sel .dn{color:#fff}
+  .day.sel .dots i{box-shadow:0 0 0 1px rgba(255,255,255,.6)}
+  .day.future{opacity:.35;pointer-events:none}
+
+  /* Cards */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px}
+  .card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .card-h h2{font-size:17px;margin:0;font-weight:800}
+  .badge{font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px;background:var(--push);color:#111;margin-left:6px;vertical-align:2px}
+  .link-btn{font-size:13px;color:var(--muted);padding:6px 4px}
+
+  /* Toggles */
+  .toggles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .tgl{position:relative;border-radius:18px;padding:16px 14px;min-height:104px;background:var(--card2);border:1.5px solid var(--line);
+       text-align:left;display:flex;flex-direction:column;justify-content:space-between;transition:all .2s}
+  .tgl:active{transform:scale(.97)}
+  .tgl .emo{font-size:28px;line-height:1}
+  .tgl .lb{font-size:15px;font-weight:800;margin-top:10px}
+  .tgl .st{font-size:12px;color:var(--muted);margin-top:2px}
+  .tgl .chk{position:absolute;top:14px;right:14px;width:26px;height:26px;border-radius:50%;border:2px solid var(--dim);display:grid;place-items:center;font-size:14px;font-weight:900;color:transparent}
+  .tgl.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--card2))}
+  .tgl.on .chk{background:var(--c);border-color:var(--c);color:#0E1116}
+  .tgl.on .st{color:var(--c);font-weight:700}
+  .tgl.swim{--c:var(--swim)} .tgl.hang{--c:var(--hang)}
+
+  /* Steppers */
+  .stepper{background:var(--card2);border:1.5px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
+  .stepper.has{border-color:color-mix(in srgb,var(--c) 60%,transparent)}
+  .stepper.run{--c:var(--run)} .stepper.push{--c:var(--push)}
+  .st-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .st-top .emo{font-size:22px}
+  .st-top .lb{font-weight:800;font-size:15px}
+  .st-top .hint{margin-left:auto;font-size:12px;color:var(--muted)}
+  .st-row{display:flex;align-items:center;gap:8px}
+  .st-btn{flex:0 0 56px;height:56px;border-radius:16px;background:var(--bg);border:1px solid var(--line);font-size:15px;font-weight:800}
+  .st-btn:active{transform:scale(.94);background:var(--line)}
+  .st-val{flex:1;display:flex;align-items:baseline;justify-content:center;gap:4px;background:var(--bg);border-radius:16px;height:56px;border:1px solid var(--line)}
+  .st-val input{width:100%;max-width:120px;background:transparent;border:0;color:var(--c);font-size:30px;font-weight:900;text-align:right;outline:none;padding:0;-moz-appearance:textfield}
+  .st-val input::-webkit-outer-spin-button,.st-val input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .st-val .unit{font-size:15px;color:var(--muted);font-weight:700;width:40px}
+  .quick{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .quick button{flex:1;min-width:0;height:34px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--muted)}
+  .quick button:active{color:var(--c);border-color:var(--c)}
+
+  /* Stats */
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;position:relative;overflow:hidden}
+  .stat .lb{font-size:13px;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:6px}
+  .stat .big{font-size:30px;font-weight:900;margin-top:8px;letter-spacing:-.02em;line-height:1}
+  .stat .big small{font-size:14px;color:var(--muted);font-weight:700;margin-left:3px}
+  .stat .sub{font-size:12px;color:var(--muted);margin-top:6px}
+  .stat::after{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:var(--c)}
+  .stat.run{--c:var(--run)} .stat.push{--c:var(--push)} .stat.swim{--c:var(--swim)} .stat.hang{--c:var(--hang)}
+  .ringbox{display:flex;align-items:center;gap:12px;margin-top:8px}
+  .ring{width:62px;height:62px;flex:0 0 62px}
+  .ring circle{fill:none;stroke-width:7}
+  .ring .bg{stroke:var(--line)}
+  .ring .fg{stroke:var(--c);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .6s ease}
+  .ringbox .big{margin-top:0}
+
+  /* Charts */
+  .chart-meta{display:flex;gap:16px;margin-bottom:10px;font-size:12px;color:var(--muted)}
+  .chart-meta b{display:block;font-size:16px;color:var(--text);font-weight:800;margin-top:2px}
+  svg.chart{width:100%;height:auto;display:block;overflow:visible}
+  svg.chart text{font-size:9px;fill:var(--muted);font-family:inherit}
+  svg.chart .grid{stroke:var(--line);stroke-width:1;stroke-dasharray:3 3}
+  svg.chart .bar{transition:opacity .2s}
+  svg.chart .hit{fill:transparent;cursor:pointer}
+  svg.chart .vlabel{font-size:10px;font-weight:800}
+
+  /* Days calendar (swim/hang) */
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .cal .h{font-size:11px;color:var(--muted);text-align:center;font-weight:700;padding-bottom:2px}
+  .cal .c{aspect-ratio:1;border-radius:10px;background:var(--card2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--muted);font-weight:700;border:1px solid transparent}
+  .cal .c.empty{background:transparent}
+  .cal .c.sel{border-color:var(--run);color:var(--text)}
+  .cal .c .m{display:flex;gap:3px;height:7px}
+  .cal .c .m i{width:7px;height:7px;border-radius:50%}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:12px}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:0}
+
+  /* Footer */
+  .tools{display:flex;gap:8px;margin-top:6px}
+  .tools button{flex:1;height:46px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--muted)}
+  .foot{font-size:11px;color:var(--dim);text-align:center;margin-top:14px;line-height:1.6}
+  .warn{display:none;background:rgba(255,80,80,.12);border:1px solid rgba(255,80,80,.4);color:#FFB3B3;border-radius:14px;padding:12px 14px;font-size:13px;margin-bottom:12px;line-height:1.5}
+
+  .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translate(-50%,20px);opacity:0;
+         background:var(--push);color:#111;font-weight:800;font-size:13px;padding:10px 18px;border-radius:999px;transition:all .25s;pointer-events:none;z-index:9}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
+  .pop{animation:pop .3s ease}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span>DAILY MOVE</span></div>
+    <div class="streak" id="streak">🔥 0일 연속</div>
+  </header>
+
+  <div class="warn" id="warn">이 환경에서는 브라우저 저장소를 쓸 수 없어 기록이 저장되지 않습니다. 파일을 Chrome·Safari 같은 일반 브라우저에서 직접 열어 주세요.</div>
+
+  <div class="monthbar">
+    <h1 id="monthTitle"><small>2026</small>12월</h1>
+    <div class="navbtns">
+      <button class="icon-btn" id="prevM" aria-label="이전 달">‹</button>
+      <button class="icon-btn" id="todayBtn" aria-label="오늘" style="font-size:12px;font-weight:800">오늘</button>
+      <button class="icon-btn" id="nextM" aria-label="다음 달">›</button>
+    </div>
+  </div>
+
+  <div class="strip" id="strip"></div>
+
+  <!-- Editor -->
+  <section class="card">
+    <div class="card-h">
+      <h2 id="selTitle">12월 17일</h2>
+      <button class="link-btn" id="clearDay">기록 지우기</button>
+    </div>
+
+    <div class="toggles">
+      <button class="tgl swim" id="tSwim">
+        <span class="chk">✓</span>
+        <span class="emo">🏊</span>
+        <div><div class="lb">수영</div><div class="st">탭해서 체크</div></div>
+      </button>
+      <button class="tgl hang" id="tHang">
+        <span class="chk">✓</span>
+        <span class="emo">🤸</span>
+        <div><div class="lb">매달리기</div><div class="st">탭해서 체크</div></div>
+      </button>
+    </div>
+
+    <div class="stepper run" id="sRun">
+      <div class="st-top"><span class="emo">🏃</span><span class="lb">달리기</span><span class="hint">숫자 탭해서 직접 입력</span></div>
+      <div class="st-row">
+        <button class="st-btn" data-run="-0.5">−0.5</button>
+        <label class="st-val"><input id="runIn" type="number" inputmode="decimal" step="0.1" min="0" placeholder="0"><span class="unit">km</span></label>
+        <button class="st-btn" data-run="0.5">+0.5</button>
+      </div>
+      <div class="quick">
+        <button data-runset="3">3km</button><button data-runset="5">5km</button><button data-runset="10">10km</button><button data-runset="0">0</button>
+      </div>
+    </div>
+
+    <div class="stepper push" id="sPush">
+      <div class="st-top"><span class="emo">💪</span><span class="lb">푸시업</span><span class="hint">숫자 탭해서 직접 입력</span></div>
+      <div class="st-row">
+        <button class="st-btn" data-push="-5">−5</button>
+        <label class="st-val"><input id="pushIn" type="number" inputmode="numeric" step="1" min="0" placeholder="0"><span class="unit">개</span></label>
+        <button class="st-btn" data-push="5">+5</button>
+      </div>
+      <div class="quick">
+        <button data-push="1">+1</button><button data-push="10">+10</button><button data-push="20">+20</button><button data-pushset="0">0</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat run"><div class="lb">🏃 이번 달 달리기</div><div class="big" id="sumRun">0<small>km</small></div><div class="sub" id="subRun">0일 기록</div></div>
+    <div class="stat push"><div class="lb">💪 이번 달 푸시업</div><div class="big" id="sumPush">0<small>개</small></div><div class="sub" id="subPush">0일 기록</div></div>
+    <div class="stat swim"><div class="lb">🏊 수영</div>
+      <div class="ringbox"><svg class="ring" viewBox="0 0 62 62"><circle class="bg" cx="31" cy="31" r="26"/><circle class="fg" id="ringSwim" cx="31" cy="31" r="26"/></svg>
+      <div><div class="big" id="sumSwim">0<small>일</small></div><div class="sub" id="subSwim">/ 31일</div></div></div>
+    </div>
+    <div class="stat hang"><div class="lb">🤸 매달리기</div>
+      <div class="ringbox"><svg class="ring" viewBox="0 0 62 62"><circle class="bg" cx="31" cy="31" r="26"/><circle class="fg" id="ringHang" cx="31" cy="31" r="26"/></svg>
+      <div><div class="big" id="sumHang">0<small>일</small></div><div class="sub" id="subHang">/ 31일</div></div></div>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="card-h"><h2>🏃 일별 달리기 (km)</h2></div>
+    <div class="chart-meta" id="metaRun"></div>
+    <div id="chartRun"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>💪 일별 푸시업 (개)</h2></div>
+    <div class="chart-meta" id="metaPush"></div>
+    <div id="chartPush"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>📅 수영 · 매달리기 달력</h2></div>
+    <div class="cal" id="cal"></div>
+    <div class="legend"><span><i style="background:var(--swim)"></i>수영</span><span><i style="background:var(--hang)"></i>매달리기</span></div>
+  </section>
+
+  <div class="tools">
+    <button id="exportBtn">⬇︎ 백업 저장</button>
+    <button id="importBtn">⬆︎ 백업 불러오기</button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+  </div>
+  <div class="foot">기록은 이 브라우저에 자동 저장됩니다.<br>브라우저 데이터를 지우거나 기기를 바꾸면 사라지니 가끔 백업해 두세요.</div>
+</div>
+<div class="toast" id="toast">저장됨 ✓</div>
+
+<script>
+(function(){
+  const KEY = 'dailyMove.v1';
+  const WD = ['일','월','화','수','목','금','토'];
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2,'0');
+  const keyOf = (y,m,d) => `${y}-${pad(m+1)}-${pad(d)}`;
+  const daysIn = (y,m) => new Date(y,m+1,0).getDate();
+
+  // ---------- storage ----------
+  let storageOK = true;
+  let data = {};
+  try{
+    const t='__t'; localStorage.setItem(t,'1'); localStorage.removeItem(t);
+    data = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
+  }catch(e){ storageOK = false; data = {}; }
+  if(!storageOK) $('warn').style.display='block';
+
+  let toastTimer;
+  function save(){
+    if(!storageOK) return;
+    try{ localStorage.setItem(KEY, JSON.stringify(data)); }
+    catch(e){ storageOK=false; $('warn').style.display='block'; return; }
+    const t=$('toast'); t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),900);
+  }
+
+  const empty = () => ({swim:false, hang:false, run:0, push:0});
+  const getRec = k => Object.assign(empty(), data[k]||{});
+  const hasAny = r => r.swim || r.hang || r.run>0 || r.push>0;
+  function setRec(k, patch){
+    const r = Object.assign(getRec(k), patch);
+    r.run = Math.max(0, Math.round((+r.run||0)*100)/100);
+    r.push = Math.max(0, Math.round(+r.push||0));
+    if(hasAny(r)) data[k]=r; else delete data[k];
+    save();
+    renderLive();
+  }
+
+  // ---------- state ----------
+  const now = new Date();
+  const today = {y:now.getFullYear(), m:now.getMonth(), d:now.getDate()};
+  const todayKey = keyOf(today.y,today.m,today.d);
+  let vy = today.y, vm = today.m, sd = today.d;
+
+  const isFuture = (y,m,d) => new Date(y,m,d) > new Date(today.y,today.m,today.d);
+  const selKey = () => keyOf(vy,vm,sd);
+
+  // ---------- render ----------
+  function renderMonth(){
+    $('monthTitle').innerHTML = `<small>${vy}</small>${vm+1}월`;
+    $('nextM').disabled = (vy>today.y) || (vy===today.y && vm>=today.m);
+  }
+
+  function renderStrip(scroll){
+    const n = daysIn(vy,vm); let h='';
+    for(let d=1; d<=n; d++){
+      const k=keyOf(vy,vm,d), r=getRec(k), wd=new Date(vy,vm,d).getDay();
+      const cls=['day'];
+      if(wd===0) cls.push('sun'); if(wd===6) cls.push('sat');
+      if(k===todayKey) cls.push('today'); if(d===sd) cls.push('sel');
+      if(isFuture(vy,vm,d)) cls.push('future');
+      h += `<button class="${cls.join(' ')}" data-d="${d}">
+        <span class="wd">${WD[wd]}</span><span class="dn">${d}</span>
+        <span class="dots">
+          <i style="${r.swim?'background:var(--swim)':''}"></i>
+          <i style="${r.run>0?'background:var(--run)':''}"></i>
+          <i style="${r.push>0?'background:var(--push)':''}"></i>
+          <i style="${r.hang?'background:var(--hang)':''}"></i>
+        </span></button>`;
+    }
+    $('strip').innerHTML = h;
+    if(scroll){
+      const el = $('strip').querySelector('.sel');
+      if(el){ const s=$('strip'); s.scrollLeft = el.offsetLeft - s.clientWidth/2 + el.clientWidth/2; }
+    }
+  }
+
+  function renderEditor(){
+    const wd = WD[new Date(vy,vm,sd).getDay()];
+    $('selTitle').innerHTML = `${vm+1}월 ${sd}일 (${wd})` + (selKey()===todayKey?'<span class="badge">TODAY</span>':'');
+    const r = getRec(selKey());
+    $('runIn').value = r.run>0 ? r.run : '';
+    $('pushIn').value = r.push>0 ? r.push : '';
+    renderEditorState();
+  }
+  function renderEditorState(){
+    const r = getRec(selKey());
+    setTgl($('tSwim'), r.swim); setTgl($('tHang'), r.hang);
+    $('sRun').classList.toggle('has', r.run>0);
+    $('sPush').classList.toggle('has', r.push>0);
+  }
+  function setTgl(el,on){
+    el.classList.toggle('on',on);
+    el.querySelector('.st').textContent = on ? '완료!' : '탭해서 체크';
+  }
+
+  function ring(el, v, total){
+    const C = 2*Math.PI*26;
+    el.style.strokeDasharray = C;
+    el.style.strokeDashoffset = C*(1 - Math.min(1, total? v/total : 0));
+  }
+
+  function fmt(n){ return (Math.round(n*100)/100).toLocaleString('ko-KR'); }
+
+  function renderStats(){
+    const n=daysIn(vy,vm);
+    let run=0, push=0, swim=0, hang=0, runD=0, pushD=0;
+    for(let d=1; d<=n; d++){
+      const r=getRec(keyOf(vy,vm,d));
+      run+=r.run; push+=r.push;
+      if(r.run>0) runD++; if(r.push>0) pushD++;
+      if(r.swim) swim++; if(r.hang) hang++;
+    }
+    $('sumRun').innerHTML = `${fmt(run)}<small>km</small>`;
+    $('subRun').textContent = `${runD}일 기록`;
+    $('sumPush').innerHTML = `${fmt(push)}<small>개</small>`;
+    $('subPush').textContent = `${pushD}일 기록`;
+    $('sumSwim').innerHTML = `${swim}<small>일</small>`;
+    $('subSwim').textContent = `/ ${n}일`;
+    $('sumHang').innerHTML = `${hang}<small>일</small>`;
+    $('subHang').textContent = `/ ${n}일`;
+    ring($('ringSwim'), swim, n); ring($('ringHang'), hang, n);
+  }
+
+  function niceMax(v){
+    if(v<=0) return 1;
+    const p = Math.pow(10, Math.floor(Math.log10(v)));
+    for(const m of [1,2,2.5,5,10]) if(m*p >= v) return m*p;
+    return 10*p;
+  }
+
+  function barChart(target, metaEl, field, color, unit){
+    const n=daysIn(vy,vm), vals=[];
+    for(let d=1; d<=n; d++) vals.push(getRec(keyOf(vy,vm,d))[field]);
+    const recorded = vals.filter(v=>v>0);
+    const total = vals.reduce((a,b)=>a+b,0);
+    const max = recorded.length? Math.max(...recorded) : 0;
+    const avg = recorded.length? total/recorded.length : 0;
+    metaEl.innerHTML = `<div>합계<b>${fmt(total)}${unit}</b></div><div>기록일 평균<b>${fmt(Math.round(avg*10)/10)}${unit}</b></div><div>최고<b>${fmt(max)}${unit}</b></div>`;
+
+    const W=340, H=170, L=28, R=4, T=16, B=20;
+    const cw=W-L-R, ch=H-T-B, slot=cw/n, bw=Math.max(3, slot*0.62);
+    const top=niceMax(max);
+    let s=`<svg class="chart" viewBox="0 0 ${W} ${H}">`;
+    for(let i=0;i<=4;i++){
+      const y=T+ch-ch*i/4, v=top*i/4;
+      s+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${y}" y2="${y}"/>`;
+      s+=`<text x="${L-5}" y="${y+3}" text-anchor="end">${Number.isInteger(v)?v:v.toFixed(1)}</text>`;
+    }
+    vals.forEach((v,i)=>{
+      const d=i+1, x=L+slot*i+(slot-bw)/2, h=v>0? Math.max(2, ch*v/top):0, y=T+ch-h;
+      const sel = d===sd;
+      if(v>0){
+        s+=`<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${h}" rx="${Math.min(3,bw/2)}" fill="${color}" opacity="${sel?1:0.55}"/>`;
+        if(sel) s+=`<text class="vlabel" x="${x+bw/2}" y="${y-5}" text-anchor="middle" style="fill:${color}">${fmt(v)}</text>`;
+      } else if(sel){
+        s+=`<rect x="${x}" y="${T+ch-2}" width="${bw}" height="2" fill="${color}"/>`;
+      }
+      if(d===1 || d%5===0) s+=`<text x="${L+slot*i+slot/2}" y="${H-5}" text-anchor="middle" ${sel?`style="fill:var(--text);font-weight:800"`:''}>${d}</text>`;
+      if(!isFuture(vy,vm,d)) s+=`<rect class="hit" data-d="${d}" x="${L+slot*i}" y="${T}" width="${slot}" height="${ch+B}"/>`;
+    });
+    s+='</svg>';
+    target.innerHTML=s;
+  }
+
+  function renderCal(){
+    const n=daysIn(vy,vm), first=new Date(vy,vm,1).getDay();
+    let h=WD.map(w=>`<div class="h">${w}</div>`).join('');
+    for(let i=0;i<first;i++) h+='<div class="c empty"></div>';
+    for(let d=1; d<=n; d++){
+      const r=getRec(keyOf(vy,vm,d));
+      h+=`<div class="c${d===sd?' sel':''}">${d}<span class="m">
+        ${r.swim?'<i style="background:var(--swim)"></i>':''}${r.hang?'<i style="background:var(--hang)"></i>':''}</span></div>`;
+    }
+    $('cal').innerHTML=h;
+  }
+
+  function renderStreak(){
+    let c=0; const d=new Date(today.y,today.m,today.d);
+    if(!data[todayKey]) d.setDate(d.getDate()-1);
+    while(data[keyOf(d.getFullYear(),d.getMonth(),d.getDate())]){ c++; d.setDate(d.getDate()-1); }
+    $('streak').textContent = c>0 ? `🔥 ${c}일 연속` : '🔥 오늘 시작!';
+  }
+
+  function renderLive(){
+    renderStrip(false); renderEditorState(); renderStats();
+    barChart($('chartRun'), $('metaRun'), 'run', 'var(--run)', 'km');
+    barChart($('chartPush'), $('metaPush'), 'push', 'var(--push)', '개');
+    renderCal(); renderStreak();
+  }
+  function renderAll(){
+    renderMonth(); renderEditor(); renderLive(); renderStrip(true);
+  }
+
+  // ---------- events ----------
+  function selectDay(d){ sd=d; renderEditor(); renderLive(); renderStrip(true); }
+  $('strip').addEventListener('click', e=>{ const b=e.target.closest('.day'); if(b) selectDay(+b.dataset.d); });
+  ['chartRun','chartPush'].forEach(id=>$(id).addEventListener('click', e=>{
+    const r=e.target.closest('.hit'); if(r) selectDay(+r.dataset.d);
+  }));
+
+  function goMonth(delta){
+    const dt=new Date(vy, vm+delta, 1);
+    vy=dt.getFullYear(); vm=dt.getMonth();
+    sd = (vy===today.y && vm===today.m) ? today.d : Math.min(sd, daysIn(vy,vm));
+    if(isFuture(vy,vm,sd)) sd=1;
+    renderAll();
+  }
+  $('prevM').onclick=()=>goMonth(-1);
+  $('nextM').onclick=()=>goMonth(1);
+  $('todayBtn').onclick=()=>{ vy=today.y; vm=today.m; sd=today.d; renderAll(); };
+
+  function bump(el){ el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+  $('tSwim').onclick=()=>{ setRec(selKey(), {swim:!getRec(selKey()).swim}); bump($('tSwim')); if(navigator.vibrate) navigator.vibrate(15); };
+  $('tHang').onclick=()=>{ setRec(selKey(), {hang:!getRec(selKey()).hang}); bump($('tHang')); if(navigator.vibrate) navigator.vibrate(15); };
+
+  function setRun(v){ v=Math.max(0, Math.round(v*100)/100); $('runIn').value = v>0? v:''; setRec(selKey(),{run:v}); }
+  function setPush(v){ v=Math.max(0, Math.round(v)); $('pushIn').value = v>0? v:''; setRec(selKey(),{push:v}); }
+
+  $('sRun').addEventListener('click', e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.run) setRun(getRec(selKey()).run + parseFloat(b.dataset.run));
+    if(b.dataset.runset!==undefined) setRun(parseFloat(b.dataset.runset));
+  });
+  $('sPush').addEventListener('click', e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.push) setPush(getRec(selKey()).push + parseInt(b.dataset.push,10));
+    if(b.dataset.pushset!==undefined) setPush(0);
+  });
+  $('runIn').addEventListener('input', e=>{
+    const v=parseFloat(e.target.value); setRec(selKey(), {run: isNaN(v)?0:Math.min(v,500)});
+  });
+  $('pushIn').addEventListener('input', e=>{
+    const v=parseInt(e.target.value,10); setRec(selKey(), {push: isNaN(v)?0:Math.min(v,100000)});
+  });
+  ['runIn','pushIn'].forEach(id=>$(id).addEventListener('focus', e=>e.target.select()));
+
+  $('clearDay').onclick=()=>{
+    if(!data[selKey()]) return;
+    if(confirm(`${vm+1}월 ${sd}일 기록을 모두 지울까요?`)){ delete data[selKey()]; save(); renderEditor(); renderLive(); }
+  };
+
+  // backup
+  $('exportBtn').onclick=()=>{
+    const blob=new Blob([JSON.stringify({app:'daily-move',version:1,data},null,2)],{type:'application/json'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download=`운동기록-백업-${todayKey}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  $('importBtn').onclick=()=>$('importFile').click();
+  $('importFile').onchange=e=>{
+    const f=e.target.files[0]; if(!f) return;
+    const rd=new FileReader();
+    rd.onload=()=>{
+      try{
+        const j=JSON.parse(rd.result); const inc=j.data||j;
+        if(typeof inc!=='object') throw 0;
+        const cnt=Object.keys(inc).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).length;
+        if(!cnt) throw 0;
+        if(confirm(`${cnt}일치 기록을 불러옵니다. 같은 날짜는 백업 내용으로 덮어씁니다. 계속할까요?`)){
+          Object.keys(inc).forEach(k=>{ if(/^\d{4}-\d{2}-\d{2}$/.test(k)) data[k]=Object.assign(empty(),inc[k]); });
+          save(); renderAll();
+        }
+      }catch(err){ alert('백업 파일을 읽을 수 없어요.'); }
+      e.target.value='';
+    };
+    rd.readAsText(f);
+  };
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
